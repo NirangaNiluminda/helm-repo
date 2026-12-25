@@ -1,0 +1,4 @@
+# Answers only for prod. They replace the ones in values.yaml.
+liquibase:
+  contexts: prod
+# Our lab has no prod cluster. This file only copies the shape from work.

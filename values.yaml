@@ -1,0 +1,30 @@
+# Default answers for every environment.
+# A release changes only image.tag.
+image:
+  repository: localhost:5001/library-migration
+  tag: v0.2.0                 # the migration tag
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []          # our lab registry needs no login
+
+liquibase:
+  command: update             # update | rollback-count | rollback
+  rollbackCount: 1            # used only by rollback-count
+  rollbackTag: ""             # used only by rollback
+  contexts: ""                # set in values-<env>.yaml
+  logLevel: "off"
+
+db:
+  host: mariadb               # the Service name
+  port: 3306
+  name: library
+  username: library
+  secretName: library-db      # the password comes from this Secret
+  secretKey: password
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 512Mi

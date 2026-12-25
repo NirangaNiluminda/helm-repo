@@ -1,0 +1,3 @@
+# Answers only for dev. They replace the ones in values.yaml.
+liquibase:
+  contexts: dev

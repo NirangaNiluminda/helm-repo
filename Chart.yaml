@@ -1,0 +1,5 @@
+apiVersion: v2
+name: library-migration
+description: Runs the library database migration as a Kubernetes Job
+type: application
+version: 0.1.0        # version of this chart, NOT the image tag

@@ -1,0 +1,53 @@
+{{- /* The Job name includes the image tag, so every new tag creates a new Job. */ -}}
+{{- $cmd := .Values.liquibase.command -}}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Chart.Name }}-{{ .Values.image.tag | replace "." "-" }}{{ if ne $cmd "update" }}-{{ $cmd }}{{ end }}
+  labels:
+    app: {{ .Chart.Name }}
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: liquibase
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            {{- if eq $cmd "update" }}
+            - update
+            {{- else if eq $cmd "rollback-count" }}
+            - rollback-count
+            - --count={{ .Values.liquibase.rollbackCount }}
+            {{- else if eq $cmd "rollback" }}
+            - rollback
+            - --tag={{ required "liquibase.rollbackTag is needed for rollback" .Values.liquibase.rollbackTag }}
+            {{- else }}
+            {{- fail "liquibase.command must be update, rollback-count or rollback" }}
+            {{- end }}
+          env:
+            - name: LIQUIBASE_COMMAND_URL
+              value: "jdbc:mysql://{{ .Values.db.host }}:{{ .Values.db.port }}/{{ .Values.db.name }}"
+            - name: LIQUIBASE_COMMAND_USERNAME
+              value: {{ .Values.db.username | quote }}
+            - name: LIQUIBASE_COMMAND_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.db.secretName }}
+                  key: {{ .Values.db.secretKey }}
+            - name: LIQUIBASE_COMMAND_CHANGELOG_FILE
+              value: changelog/changelog-master.xml
+            - name: LIQUIBASE_COMMAND_CONTEXTS
+              value: {{ required "liquibase.contexts is empty: add -f values-<env>.yaml" .Values.liquibase.contexts | quote }}
+            - name: LIQUIBASE_LOG_LEVEL
+              value: {{ .Values.liquibase.logLevel | quote }}
+            - name: LIQUIBASE_SHOW_BANNER
+              value: "false"
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
